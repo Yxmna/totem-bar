@@ -3,20 +3,20 @@ package io.github.yxmna.totembar;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.Items;
-import net.minecraft.util.Identifier;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Items;
 
 public class TotemBarClient implements ClientModInitializer {
 
-	private static final Identifier LAYER_ID = Identifier.of("totembar", "totem_bar");
+	private static final Identifier LAYER_ID = Identifier.fromNamespaceAndPath("totembar", "totem_bar");
 
-	private static final Identifier TEX_FULL  = Identifier.of("totembar", "textures/gui/sprites/totem.png");
-	private static final Identifier TEX_EMPTY = Identifier.of("totembar", "textures/gui/sprites/totem_empty.png");
+	private static final Identifier TEX_FULL  = Identifier.fromNamespaceAndPath("totembar", "textures/gui/sprites/totem.png");
+	private static final Identifier TEX_EMPTY = Identifier.fromNamespaceAndPath("totembar", "textures/gui/sprites/totem_empty.png");
 
 	@Override
 	public void onInitializeClient() {
@@ -28,22 +28,28 @@ public class TotemBarClient implements ClientModInitializer {
 		);
 	}
 
-	private static void render(DrawContext ctx, RenderTickCounter tickCounter) {
+	private static void render(GuiGraphicsExtractor ctx, DeltaTracker tickCounter) {
 		if (!TotemBarConfig.enabled) return;
 
-		MinecraftClient client = MinecraftClient.getInstance();
-		if (client.player == null || client.options.hudHidden) return;
+		Minecraft client = Minecraft.getInstance();
+		if (client.player == null || client.gui.hud.isHidden()) return;
 		if (client.player.isCreative() || client.player.isSpectator()) return;
 
-		int totInventory = client.player.getInventory().count(Items.TOTEM_OF_UNDYING);
+		int totInventory = 0;
+		var inventory = client.player.getInventory();
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			if (inventory.getItem(slot).is(Items.TOTEM_OF_UNDYING)) {
+				totInventory += inventory.getItem(slot).count();
+			}
+		}
 		int handTotems = 0;
-		if (client.player.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING)) handTotems++;
-		if (client.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING))  handTotems++;
+		if (client.player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)) handTotems++;
+		if (client.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) handTotems++;
 
 		drawIcons(ctx, totInventory, handTotems);
 	}
 
-	private static void drawIcons(DrawContext ctx, int totInventory, int hand) {
+	private static void drawIcons(GuiGraphicsExtractor ctx, int totInventory, int hand) {
 		int iconSize = 9;
 		int xSpace = -1;
 		int ySpace = 1;
@@ -57,9 +63,9 @@ public class TotemBarClient implements ClientModInitializer {
 		}
 		if (total <= 0) return;
 
-		MinecraftClient client = MinecraftClient.getInstance();
-		int sw = client.getWindow().getScaledWidth();
-		int sh = client.getWindow().getScaledHeight();
+		Minecraft client = Minecraft.getInstance();
+		int sw = ctx.guiWidth();
+		int sh = ctx.guiHeight();
 
 		int rightEdge = sw / 2 + xOffset;
 		int totalWidth = iconSize + (total - 1) * step;
@@ -75,7 +81,7 @@ public class TotemBarClient implements ClientModInitializer {
 			};
 			Identifier tex = isFull ? TEX_FULL : TEX_EMPTY;
 
-			ctx.drawTexturedQuad(
+			ctx.blit(
 					tex,
 					x0 + i * step,
 					y,
@@ -86,11 +92,11 @@ public class TotemBarClient implements ClientModInitializer {
 		}
 	}
 
-	private static int getTotemBarYOffset(MinecraftClient client, int spacing) {
+	private static int getTotemBarYOffset(Minecraft client, int spacing) {
 		if (client.player == null) return 0;
 		int offset = TotemBarConfig.yOffset;
 
-		boolean airBar = client.player.isSubmergedInWater() || client.player.getAir() < client.player.getMaxAir();
+		boolean airBar = client.player.isUnderWater() || client.player.getAirSupply() < client.player.getMaxAirSupply();
 		if (airBar) offset += spacing;
 
 		var vehicle = client.player.getVehicle();
