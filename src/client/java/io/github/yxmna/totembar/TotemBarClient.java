@@ -4,7 +4,6 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
@@ -28,7 +27,7 @@ public class TotemBarClient implements ClientModInitializer {
 		);
 	}
 
-	private static void render(GuiGraphicsExtractor ctx, DeltaTracker tickCounter) {
+	private static void render(GuiGraphicsExtractor ctx) {
 		if (!TotemBarConfig.enabled) return;
 
 		Minecraft client = Minecraft.getInstance();
